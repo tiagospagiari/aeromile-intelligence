@@ -167,12 +167,7 @@ create table public.price_observations (
 );
 create index on public.price_observations (origin, destination, depart_month, observed_at desc);
 
--- updated_at automático
-create or replace function public.touch_updated_at() returns trigger language plpgsql set search_path = '' as $$
-begin
-  new.updated_at = now();
-  return new;
-end $$;
+-- updated_at automático (função criada em 20261216000000_user_state.sql)
 create trigger profiles_touch before update on public.profiles for each row execute function public.touch_updated_at();
 create trigger balances_touch before update on public.loyalty_balances for each row execute function public.touch_updated_at();
 
@@ -180,7 +175,7 @@ create trigger balances_touch before update on public.loyalty_balances for each 
 do $$
 declare t text;
 begin
-  foreach t in array array['profiles', 'loyalty_balances', 'ledger_entries', 'user_campaigns', 'alerts', 'notifications', 'goals', 'simulations', 'audit_log'] loop
+  foreach t in array array['profiles', 'loyalty_balances', 'ledger_entries', 'user_campaigns', 'alerts', 'notifications', 'goals', 'simulations'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('create policy "%1$s_owner_select" on public.%1$I for select to authenticated using ((select auth.uid()) = user_id)', t);
     execute format('create policy "%1$s_owner_insert" on public.%1$I for insert to authenticated with check ((select auth.uid()) = user_id)', t);
@@ -189,9 +184,10 @@ begin
   end loop;
 end $$;
 
--- audit_log é somente inserção/leitura pelo dono
-drop policy "audit_log_owner_update" on public.audit_log;
-drop policy "audit_log_owner_delete" on public.audit_log;
+-- audit_log: somente inserção e leitura pelo dono (sem update/delete)
+alter table public.audit_log enable row level security;
+create policy "audit_log_owner_select" on public.audit_log for select to authenticated using ((select auth.uid()) = user_id);
+create policy "audit_log_owner_insert" on public.audit_log for insert to authenticated with check ((select auth.uid()) = user_id);
 
 alter table public.transfer_routes enable row level security;
 create policy "routes_read" on public.transfer_routes for select to authenticated using (true);

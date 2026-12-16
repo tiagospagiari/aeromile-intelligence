@@ -9,6 +9,7 @@ import { dataSources, overallQuality } from '@/services/dataQualityService'
 import { DataQualityPanel } from '@/modules/settings/DataQualityPanel'
 import { cn } from '@/utils/cn'
 import { useInsights } from '@/hooks/useInsights'
+import { AccountMenu } from './AccountMenu'
 
 export function Topbar({ onMenu }: { onMenu: () => void }) {
   const profile = useAppStore((s) => s.profile)
@@ -80,10 +81,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
             </div>
           )}
         </div>
-        <Link to="/configuracoes" className="ml-1 flex items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-slate-50">
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-navy2 text-xs font-semibold text-white">{profile.name.slice(0, 1).toUpperCase()}</span>
-          <span className="hidden text-sm font-medium lg:inline">{profile.name}</span>
-        </Link>
+        <AccountMenu />
       </div>
       <Dialog open={dqOpen} onClose={() => setDqOpen(false)} title="Qualidade dos dados" wide>
         <DataQualityPanel />
