@@ -1,0 +1,228 @@
+// AeroMile Intelligence — modelo Prisma equivalente à migração Supabase.
+// Use com Node.js + PostgreSQL quando o backend próprio substituir a persistência local.
+// RLS continua no banco (supabase/migrations); o Prisma deve sempre filtrar por userId.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum DataQuality {
+  REAL
+  HISTORICA
+  SIMULADA
+  ESTIMADA
+  PROJETADA
+}
+
+enum ProgramCategory {
+  banco
+  aerea
+  hibrido
+}
+
+enum LedgerType {
+  saldo_inicial
+  acumulo
+  compra
+  clube
+  bonus
+  transferencia
+  emissao
+  expiracao
+  ajuste
+}
+
+enum AlertType {
+  preco_abaixo
+  milhas_abaixo
+  bonus_acima
+  campanha_compra
+  upgrade
+  vencimento
+}
+
+enum AlertChannel {
+  interno
+  email
+  whatsapp
+  push
+}
+
+model Profile {
+  userId          String   @id @map("user_id") @db.Uuid
+  displayName     String   @default("Usuário") @map("display_name")
+  monthlySpendBRL Decimal  @default(0) @map("monthly_spend_brl") @db.Decimal(14, 2)
+  usdRate         Decimal  @default(5.4) @map("usd_rate") @db.Decimal(8, 4)
+  usdRateDate     DateTime @default(now()) @map("usd_rate_date") @db.Date
+  currentCardId   String?  @map("current_card_id")
+  goal            String   @default("latam")
+  spendByCategory Json     @default("[]") @map("spend_by_category")
+  relationship    Json     @default("{}")
+  usedBenefitIds  String[] @default([]) @map("used_benefit_ids")
+  activeClubIds   String[] @default([]) @map("active_club_ids")
+  valuations      Json     @default("{}")
+  scoreWeights    Json     @default("{}") @map("score_weights")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@map("profiles")
+}
+
+model LoyaltyBalance {
+  id                 String          @id @default(uuid()) @db.Uuid
+  userId             String          @map("user_id") @db.Uuid
+  programId          String          @map("program_id")
+  name               String
+  category           ProgramCategory
+  balance            BigInt          @default(0)
+  blocked            BigInt          @default(0)
+  expired            BigInt          @default(0)
+  expiresAt          DateTime?       @map("expires_at") @db.Date
+  expiringAmount     BigInt?         @map("expiring_amount")
+  acquisitionCostBRL Decimal         @default(0) @map("acquisition_cost_brl") @db.Decimal(14, 2)
+  origin             String          @default("")
+  transferable       Boolean         @default(false)
+  rules              String          @default("")
+  notes              String          @default("")
+  quality            DataQuality     @default(REAL)
+  updatedAt          DateTime        @updatedAt @map("updated_at")
+
+  @@unique([userId, programId])
+  @@map("loyalty_balances")
+}
+
+model LedgerEntry {
+  id        String     @id @default(uuid()) @db.Uuid
+  userId    String     @map("user_id") @db.Uuid
+  programId String     @map("program_id")
+  entryDate DateTime   @map("entry_date") @db.Date
+  type      LedgerType
+  points    BigInt
+  costBRL   Decimal    @default(0) @map("cost_brl") @db.Decimal(14, 2)
+  savedBRL  Decimal?   @map("saved_brl") @db.Decimal(14, 2)
+  note      String     @default("")
+  createdAt DateTime   @default(now()) @map("created_at")
+
+  @@index([userId, entryDate(sort: Desc)])
+  @@map("ledger_entries")
+}
+
+model UserCampaign {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  fromProgram String   @map("from_program")
+  toProgram   String   @map("to_program")
+  bonusPct    Decimal  @map("bonus_pct") @db.Decimal(6, 2)
+  capMiles    BigInt?  @map("cap_miles")
+  validUntil  DateTime @map("valid_until") @db.Date
+  sourceUrl   String?  @map("source_url")
+  note        String   @default("")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("user_campaigns")
+}
+
+model Alert {
+  id              String         @id @default(uuid()) @db.Uuid
+  userId          String         @map("user_id") @db.Uuid
+  type            AlertType
+  label           String
+  target          String?
+  threshold       Decimal        @db.Decimal(14, 2)
+  channel         AlertChannel   @default(interno)
+  active          Boolean        @default(true)
+  lastTriggeredAt DateTime?      @map("last_triggered_at")
+  createdAt       DateTime       @default(now()) @map("created_at")
+  notifications   Notification[]
+
+  @@map("alerts")
+}
+
+model Notification {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  alertId   String?  @map("alert_id") @db.Uuid
+  alert     Alert?   @relation(fields: [alertId], references: [id], onDelete: SetNull)
+  title     String
+  body      String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("notifications")
+}
+
+model Goal {
+  id            String   @id @default(uuid()) @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  targetMiles   BigInt   @map("target_miles")
+  targetProgram String   @map("target_program")
+  targetMonth   Int      @map("target_month") @db.SmallInt
+  targetYear    Int      @map("target_year") @db.SmallInt
+  destinationId String   @map("destination_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@map("goals")
+}
+
+model Simulation {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  kind      String
+  params    Json
+  result    Json?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("simulations")
+}
+
+model AuditLog {
+  id        BigInt   @id @default(autoincrement())
+  userId    String   @map("user_id") @db.Uuid
+  action    String
+  detail    String   @default("")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("audit_log")
+}
+
+model TransferRoute {
+  id            String      @id
+  fromProgram   String      @map("from_program")
+  toProgram     String      @map("to_program")
+  kind          String
+  ratio         Decimal     @db.Decimal(8, 3)
+  minPoints     BigInt?     @map("min_points")
+  creditDays    String?     @map("credit_days")
+  fees          String?
+  eligibility   String?
+  restrictions  String?
+  quality       DataQuality
+  source        String
+  sourceUrl     String?     @map("source_url")
+  referenceDate DateTime    @map("reference_date") @db.Date
+  confidence    String
+
+  @@map("transfer_routes")
+}
+
+model PriceObservation {
+  id          BigInt      @id @default(autoincrement())
+  origin      String      @db.Char(3)
+  destination String      @db.Char(3)
+  departMonth DateTime    @map("depart_month") @db.Date
+  cabin       String
+  observedAt  DateTime    @map("observed_at")
+  priceMinBRL Decimal?    @map("price_min_brl") @db.Decimal(12, 2)
+  milesMin    BigInt?     @map("miles_min")
+  program     String?
+  provider    String
+  quality     DataQuality @default(REAL)
+
+  @@index([origin, destination, departMonth, observedAt(sort: Desc)])
+  @@map("price_observations")
+}

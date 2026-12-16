@@ -1,0 +1,51 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter', 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --color-bg: #f8fafc;
+  --color-card: #ffffff;
+  --color-line: #e2e8f0;
+  --color-navy: #0f172a;
+  --color-navy2: #1e3a8a;
+  --color-info: #3b82f6;
+  --color-pos: #059669;
+  --color-pos2: #10b981;
+  --color-amber: #d97706;
+  --color-yellow: #f59e0b;
+  --color-neg: #dc2626;
+  --color-ink: #0f172a;
+  --color-muted: #64748b;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'cv11', 'ss01';
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+input[type='number'] {
+  font-variant-numeric: tabular-nums;
+}
+/* Faixa visual para valores simulados */
+.sim-stripe {
+  background-image: repeating-linear-gradient(135deg, rgb(245 158 11 / 0.08) 0 6px, transparent 6px 12px);
+}
+@media print {
+  aside,
+  header,
+  .no-print {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+  }
+}
