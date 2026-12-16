@@ -77,9 +77,9 @@ export function SimulatorPage() {
         ))}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-5">
+      <div className="grid gap-6 xl:grid-cols-5">
         {/* Controles */}
-        <Card className="space-y-7 p-5 sm:p-6 lg:col-span-2">
+        <Card className="space-y-7 p-5 sm:p-6 xl:col-span-2">
           <div className="flex items-center gap-2 text-sm font-semibold text-ink">
             <FlaskConical size={16} className="text-amber" /> Seus controles
           </div>
@@ -123,7 +123,7 @@ export function SimulatorPage() {
         </Card>
 
         {/* Resposta */}
-        <div className="space-y-6 lg:col-span-3">
+        <div className="space-y-6 xl:col-span-3">
           <Card className={cn('overflow-hidden', isSimulated && 'ring-2 ring-amber-200')}>
             <div className={cn('p-5 sm:p-6', isSimulated ? 'sim-stripe bg-amber-50/40' : 'bg-brand-soft/60')}>
               <p className="text-xs font-semibold tracking-wide text-muted uppercase">Resposta</p>
