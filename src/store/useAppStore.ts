@@ -3,6 +3,7 @@
  * A interface de persistência (StorageAdapter) permite trocar por Supabase/Postgres sem mudar a UI.
  */
 import { create } from 'zustand'
+import type { CustomTask } from '@/engine/plan'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import type {
   AlertRule,
@@ -64,6 +65,13 @@ export interface AppState {
   flightWeights: typeof DEFAULT_FLIGHT_WEIGHTS
   audit: AuditEntry[]
   lastDataUpdate: string
+  uiMode: 'simples' | 'detalhado'
+  planDone: Record<string, boolean>
+  customTasks: CustomTask[]
+  setUiMode: (m: 'simples' | 'detalhado') => void
+  toggleStep: (id: string) => void
+  addTask: (t: Omit<CustomTask, 'id'>) => void
+  removeTask: (id: string) => void
 
   upsertProgram: (p: LoyaltyProgram) => void
   deleteProgram: (id: string) => void
@@ -160,6 +168,9 @@ function initialData() {
     flightWeights: { ...DEFAULT_FLIGHT_WEIGHTS },
     audit: [] as AuditEntry[],
     lastDataUpdate: nowISO(),
+    uiMode: 'simples' as 'simples' | 'detalhado',
+    planDone: {} as Record<string, boolean>,
+    customTasks: [] as CustomTask[],
   }
 }
 
@@ -246,6 +257,10 @@ export const useAppStore = create<AppState>()(
       setValuation: (programId, value) => set((s) => ({ valuations: { ...s.valuations, [programId]: Math.max(0, value) }, ...log(s, 'Premissa de valor', `${programId} = R$ ${value}`) })),
       setMarketCPM: (programId, value) => set((s) => ({ marketPurchaseCPM: { ...s.marketPurchaseCPM, [programId]: Math.max(0, value) } })),
       setScoreWeights: (w) => set((s) => ({ scoreWeights: { ...s.scoreWeights, ...w } })),
+      setUiMode: (uiMode) => set({ uiMode }),
+      toggleStep: (id) => set((s) => ({ planDone: { ...s.planDone, [id]: !s.planDone[id] } })),
+      addTask: (t) => set((s) => ({ customTasks: [...s.customTasks, { ...t, id: uid() }], ...log(s, 'Tarefa criada', t.title) })),
+      removeTask: (id) => set((s) => ({ customTasks: s.customTasks.filter((t) => t.id !== id) })),
       setFlightWeights: (w) => set((s) => ({ flightWeights: { ...s.flightWeights, ...w } })),
       exportData: () => {
         const s = get()
@@ -261,6 +276,8 @@ export const useAppStore = create<AppState>()(
             profile: s.profile as unknown as Record<string, unknown>,
             goal: s.goal as unknown as Record<string, unknown>,
             valuations: s.valuations,
+            planDone: s.planDone,
+            customTasks: s.customTasks,
           },
         }
       },
@@ -276,6 +293,8 @@ export const useAppStore = create<AppState>()(
           profile: { ...s.profile, ...(st.profile as Partial<UserProfile>) },
           goal: { ...s.goal, ...(st.goal as Partial<Goal>) },
           valuations: { ...s.valuations, ...st.valuations },
+          planDone: st.planDone ?? s.planDone,
+          customTasks: st.customTasks ?? s.customTasks,
           ...log(s, 'Dados importados', `${st.programs.length} programas`),
         }))
         return { ok: true }

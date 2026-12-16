@@ -47,8 +47,9 @@ export function AlertsPage() {
   return (
     <>
       <PageHeader
-        title="Central de alertas"
-        description="Alertas são avaliados sempre que os dados mudam. No MVP as notificações são internas; e-mail, WhatsApp e push têm a interface pronta para integração."
+        eyebrow="Outros"
+        title="Alertas"
+        description="Avisos automáticos quando algo importante acontece, como um preço baixo ou um bônus alto. Por enquanto eles aparecem no sininho aqui do app."
         actions={
           <Button variant="primary" onClick={() => setForm(blank())}>
             <Plus size={14} /> Novo alerta

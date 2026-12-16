@@ -63,7 +63,7 @@ export function DestinationsPage() {
 
   return (
     <>
-      <PageHeader title="Destinos LATAM" description="Catálogo com milhas, taxas e preço de referência ESTIMADOS (não são cotações). Travel Value Score compara a eficiência financeira da passagem; hospedagem aparece separada." />
+      <PageHeader eyebrow="Viagem" title="Destinos" description="Para onde dá para ir com suas milhas na América Latina. Milhas, taxas e preços são estimativas de referência, não cotações." />
 
       <Card className="mb-6">
         <div className="grid grid-cols-2 gap-3 p-5 md:grid-cols-4 xl:grid-cols-7">

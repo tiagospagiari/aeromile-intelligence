@@ -69,6 +69,8 @@ export const exportFileSchema = z.object({
     profile: z.record(z.string(), z.unknown()),
     goal: z.record(z.string(), z.unknown()),
     valuations: z.record(z.string(), z.number().min(0)),
+    planDone: z.record(z.string(), z.boolean()).optional(),
+    customTasks: z.array(z.object({ id: z.string(), month: z.string().regex(/^\d{4}-\d{2}$/), title: z.string().min(1).max(200) })).optional(),
   }),
 })
 export type ExportFile = z.infer<typeof exportFileSchema>

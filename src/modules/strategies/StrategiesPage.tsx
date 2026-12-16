@@ -21,7 +21,7 @@ export function StrategiesPage() {
   const [tab, setTab] = useState<Tab>('motor')
   return (
     <>
-      <PageHeader title="Estratégias" description="AeroMile Intelligence Engine: consolida todos os módulos e ranqueia decisões por um modelo explicável." />
+      <PageHeader eyebrow="Ganhar mais pontos" title="Estratégias" description="Todas as recomendações em ordem de importância, cada uma com a conta por trás. Também tem o cronograma até a viagem, compras bonificadas e clubes." />
       <div className="mb-5">
         <Tabs
           value={tab}

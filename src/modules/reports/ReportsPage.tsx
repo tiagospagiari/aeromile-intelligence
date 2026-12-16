@@ -47,7 +47,8 @@ export function ReportsPage() {
     <>
       <PageHeader
         title="Relatórios"
-        description="Inteligência financeira: você está acumulando de forma eficiente?"
+        eyebrow="Outros"
+        description="Resumo para guardar ou compartilhar, em PDF ou planilha."
         actions={
           <>
             <Button onClick={() => exportCSV(report, i)}>

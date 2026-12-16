@@ -59,7 +59,7 @@ export function FlightsPage() {
 
   return (
     <>
-      <PageHeader title="Inteligência de Voos" description="Melhor momento de compra, preços, conexões e aderência ao seu saldo. Não há fonte de tarifas conectada: histórico e itinerários são sintéticos e identificados." />
+      <PageHeader eyebrow="Viagem" title="Passagens" description="Descubra se é hora de comprar, quanto custa em milhas e em dinheiro e qual voo faz mais sentido. Os preços desta tela são de demonstração até conectarmos uma fonte real." />
 
       <Card className="mb-6">
         <div className="grid grid-cols-2 gap-3 p-5 md:grid-cols-4 xl:grid-cols-8">

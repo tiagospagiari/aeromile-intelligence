@@ -11,7 +11,7 @@ export function WalletPage() {
   const [tab, setTab] = useState<Tab>('saldos')
   return (
     <>
-      <PageHeader title="Minha Carteira" description="Saldos consolidados, custo real por milheiro e simulação de emissões." />
+      <PageHeader eyebrow="Meus pontos" title="Carteira" description="Seus saldos em cada programa. Mantenha os números atualizados para que as contas do app fiquem certas." />
       <div className="mb-5">
         <Tabs
           value={tab}

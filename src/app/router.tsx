@@ -11,6 +11,9 @@ import { AlertsPage } from '@/modules/alerts/AlertsPage'
 import { ReportsPage } from '@/modules/reports/ReportsPage'
 import { SettingsPage } from '@/modules/settings/SettingsPage'
 import { ErrorPage } from './ErrorPage'
+import { SimulatorPage } from '@/modules/simulator/SimulatorPage'
+import { PlanPage } from '@/modules/plan/PlanPage'
+import { AnalysesPage } from '@/modules/analyses/AnalysesPage'
 
 // HashRouter: funciona em hospedagem estática sem configuração de rewrite.
 export const router = createHashRouter([
@@ -20,6 +23,9 @@ export const router = createHashRouter([
     errorElement: <ErrorPage />,
     children: [
       { index: true, element: <OverviewPage /> },
+      { path: 'simulador', element: <SimulatorPage /> },
+      { path: 'plano', element: <PlanPage /> },
+      { path: 'analises', element: <AnalysesPage /> },
       { path: 'carteira', element: <WalletPage /> },
       { path: 'transferencias', element: <TransfersPage /> },
       { path: 'voos', element: <FlightsPage /> },

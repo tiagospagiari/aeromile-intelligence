@@ -1,169 +1,206 @@
-import { AlertTriangle, ArrowRight, Coins, Gauge, Plane, Sparkles, TrendingUp, Wallet } from 'lucide-react'
+import { ArrowRight, CalendarCheck, Check, Coins, PiggyBank, Plane, SlidersHorizontal, Sparkles, TrendingUp, Wallet } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { addMonths } from 'date-fns'
 import { useInsights } from '@/hooks/useInsights'
+import { useGoalSimulation, usePlan } from '@/hooks/useScenarios'
 import { useAppStore } from '@/store/useAppStore'
-import { Badge, Card, CardHeader, PageHeader, Progress } from '@/components/ui'
-import { Kpi, KpiGrid } from '@/components/dashboard/Kpi'
-import { DataTag } from '@/components/dashboard/DataTag'
-import { RecommendationCard } from '@/components/cards/RecommendationCard'
-import { AXIS, GRID, SERIES } from '@/components/charts/theme'
-import { ChartTooltip } from '@/components/charts/ChartTooltip'
-import { fmtBRL, fmtBRL0, fmtCPM, fmtInt, fmtPct } from '@/utils/currency'
-import { fmtMonth, monthName } from '@/utils/dates'
+import { Card, CardHeader } from '@/components/ui'
+import { ActionCard } from '@/components/cards/ActionCard'
+import { ProgressRing } from '@/components/dashboard/ProgressRing'
+import { GoalChart } from '@/components/charts/GoalChart'
+import { Term } from '@/components/help/Term'
+import { DestinationArt } from '@/modules/destinations/DestinationArt'
+import { DetailedOverview } from './DetailedOverview'
+import { ORIGIN } from '@/data/destinations'
+import { monthLabel } from '@/engine/plan'
+import { fmtBRL0, fmtInt } from '@/utils/currency'
+import { monthName } from '@/utils/dates'
+import { format } from 'date-fns'
+import { ptBR } from 'date-fns/locale'
+import { cn } from '@/utils/cn'
+
+const monthYear = (d: Date) => format(d, "MMMM 'de' yyyy", { locale: ptBR })
 
 export function OverviewPage() {
   const i = useInsights()
+  const g = useGoalSimulation()
+  const plan = usePlan()
   const goal = useAppStore((s) => s.goal)
   const profile = useAppStore((s) => s.profile)
-  const sim = i.isSimulated
-  const top = i.recommendations[0]
-  const targetName = useAppStore((s) => s.programs.find((p) => p.id === s.goal.targetProgram)?.name ?? s.goal.targetProgram)
-  const projData = i.projectionSeries.slice(0, Math.max(i.monthsToGoal, 1)).map((v, idx) => ({ m: fmtMonth(addMonths(new Date(), idx + 1)), pontos: v }))
+  const programs = useAppStore((s) => s.programs)
+  const uiMode = useAppStore((s) => s.uiMode)
+  const done = useAppStore((s) => s.planDone)
+  const toggleStep = useAppStore((s) => s.toggleStep)
+  const targetName = programs.find((p) => p.id === goal.targetProgram)?.name ?? goal.targetProgram
+  const detailed = uiMode === 'detalhado'
+
+  const todayMiles = g.timeline[0].miles
+  const pct = Math.min(100, (todayMiles / goal.targetMiles) * 100)
+  const missing = Math.max(0, goal.targetMiles - todayMiles)
+  const nextSteps = plan.filter((s) => !done[s.id] && s.kind !== 'marco').slice(0, 3)
+  const withBalance = programs.filter((p) => p.balance > 0)
 
   return (
-    <>
-      <PageHeader
-        title={`Olá, ${profile.name}`}
-        description={`Centro de decisões para a meta ${fmtInt(goal.targetMiles)} milhas ${targetName} até ${monthName(goal.targetMonth)}/${goal.targetYear}. Toda recomendação mostra decisão, impacto em R$ e por que supera as alternativas.`}
-      />
+    <div className="space-y-6">
+      {/* HERO: meta e progresso */}
+      <section className="hero-grad overflow-hidden rounded-3xl text-white shadow-lg">
+        <div className="grid gap-6 p-6 sm:p-8 lg:grid-cols-[1fr_auto] lg:items-center">
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
+            <ProgressRing value={pct} label={`${Math.round(pct)}%`} sub="da meta hoje" light />
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-blue-200">Olá, {profile.name}</p>
+              <h1 className="mt-1 text-2xl leading-tight font-semibold tracking-tight sm:text-3xl">
+                Sua viagem para {i.dest.city} em {monthName(goal.targetMonth)} de {goal.targetYear}
+              </h1>
+              <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-blue-100">
+                Hoje seus pontos já viram <strong className="num text-white">{fmtInt(todayMiles)}</strong> das <strong className="num text-white">{fmtInt(goal.targetMiles)}</strong> milhas {targetName} da meta.{' '}
+                {missing > 0 ? <>Faltam <strong className="num text-white">{fmtInt(missing)}</strong>.</> : 'Meta já coberta!'}
+              </p>
+              <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-sm font-medium ring-1 ring-white/15">
+                <span className={cn('h-2 w-2 rounded-full', g.status === 'fora' ? 'bg-yellow' : 'bg-pos2')} />
+                {g.status === 'ja' && 'Você já tem o suficiente para a meta'}
+                {g.status === 'no_prazo' && g.reached && `No ritmo atual, você chega lá em ${monthYear(g.reached.date)}`}
+                {g.status === 'fora' && 'No ritmo atual, a meta não fecha a tempo'}
+                {i.isSimulated && <span className="rounded-full bg-amber-400/20 px-2 py-0.5 text-[11px] text-amber-200">simulação</span>}
+              </div>
+            </div>
+          </div>
+          <div className="hidden w-64 overflow-hidden rounded-2xl ring-1 ring-white/15 lg:block">
+            <DestinationArt d={i.dest} className="h-28 w-full" />
+            <div className="bg-white/5 px-4 py-3 text-sm">
+              <div className="font-semibold">
+                {ORIGIN.city} → {i.dest.city}
+              </div>
+              <div className="text-xs text-blue-200">
+                Ida e volta · econômica · {i.monthsToGoal} meses até a viagem
+              </div>
+            </div>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2 border-t border-white/10 bg-black/10 px-6 py-3 sm:px-8">
+          <Link to="/simulador" className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-sm font-semibold text-navy hover:bg-blue-50">
+            <SlidersHorizontal size={15} /> Simular cenários
+          </Link>
+          <Link to="/plano" className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-semibold text-white ring-1 ring-white/25 hover:bg-white/10">
+            <CalendarCheck size={15} /> Ver meu plano
+          </Link>
+        </div>
+      </section>
 
-      <KpiGrid>
-        <Kpi icon={<Wallet size={13} />} label="Saldo consolidado" value={fmtInt(i.balance.available)} sub={`${fmtInt(i.balance.transferable)} transferíveis · ${fmtInt(i.balance.blocked)} bloqueados`} quality="REAL" />
-        <Kpi icon={<Coins size={13} />} label="Valor estimado da carteira" value={fmtBRL0(i.valueBRL)} sub="Pelo melhor destino confirmado" quality="ESTIMADA" />
-        <Kpi icon={<Gauge size={13} />} label="CPM médio ponderado" value={i.weightedCpm > 0 ? fmtCPM(i.weightedCpm) : 'R$ 0,00'} sub={i.totalCost > 0 ? `Custo total ${fmtBRL(i.totalCost)}` : 'Pontos orgânicos (custo não informado)'} quality="REAL" />
-        <Kpi icon={<TrendingUp size={13} />} label="Pontos no mês" value={fmtInt(i.pointsThisMonth)} sub="Movimentações registradas" quality="REAL" />
-        <Kpi icon={<TrendingUp size={13} />} label={`Projeção para ${monthName(goal.targetMonth)}`} value={fmtInt(i.projectedAtGoal)} sub={`+${fmtInt(i.organicMonthly + i.clubMonthly)}/mês · ${i.monthsToGoal} meses`} quality="PROJETADA" simulated={sim} />
-        <Kpi icon={<Sparkles size={13} />} label="Potencial com bônus" value={fmtInt(i.milesWithBonus)} sub={`${targetName} · bônus ${useAppStore.getState().simulation.transferBonusPct}%`} quality="ESTIMADA" simulated={sim} />
-        <Kpi icon={<Plane size={13} />} label="Economia potencial na emissão" value={fmtBRL0(i.issuanceSaving)} sub={`${i.dest.city} vs dinheiro (ref.)`} quality="ESTIMADA" tone={i.issuanceSaving > 0 ? 'pos' : 'neg'} />
-        <Kpi icon={<Plane size={13} />} label="Viagens possíveis" value={`${i.tripsPossible} destino(s)`} sub="1 pax ida e volta, econômica" quality="ESTIMADA" simulated={sim} />
-      </KpiGrid>
+      {/* NÚMEROS ESSENCIAIS */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <StatCard icon={<Wallet size={18} />} title="Seus pontos hoje" value={fmtInt(i.balance.available)} sub={withBalance.map((p) => `${p.name} ${fmtInt(p.balance)}`).join(' · ') || 'Nenhum saldo cadastrado'} />
+        <StatCard
+          icon={<Coins size={18} />}
+          title={
+            <>
+              Quanto valem <span className="text-xs font-normal">(estimativa)</span>
+            </>
+          }
+          value={fmtBRL0(i.valueBRL)}
+          sub={
+            <>
+              Pelo <Term k="valorMilheiro">valor do milheiro</Term> que você definiu
+            </>
+          }
+        />
+        <StatCard icon={<TrendingUp size={18} />} title="Você ganha por mês" value={`+${fmtInt(g.monthly)}`} sub={i.card.id === 'custom-current' ? 'pontos com o seu cartão atual (1 ponto por dólar)' : `pontos com o ${i.card.name}`} simulated={i.isSimulated} />
+      </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-3">
-        <Card className="xl:col-span-2">
+      <div className="grid gap-6 xl:grid-cols-5">
+        {/* O QUE FAZER AGORA */}
+        <Card className="xl:col-span-3">
           <CardHeader
             icon={<Sparkles size={16} />}
-            title="Próxima melhor decisão"
-            subtitle="Next Best Action — ranqueada por um modelo explicável com pesos configuráveis"
+            title="O que fazer agora"
+            subtitle="As decisões que mais pesam no seu bolso, em ordem"
             action={
-              <Link to="/estrategias" className="inline-flex items-center gap-1 text-xs font-medium text-info hover:underline">
-                Todas <ArrowRight size={12} />
+              <Link to="/estrategias" className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline">
+                Ver todas <ArrowRight size={13} />
               </Link>
             }
           />
-          {top && <RecommendationCard r={top} rank={1} defaultOpen />}
-          <div className="divide-y divide-line border-t border-line">
-            {i.recommendations.slice(1, 3).map((r, idx) => (
-              <RecommendationCard key={r.id} r={r} rank={idx + 2} />
-            ))}
-          </div>
-        </Card>
-
-        <div className="space-y-6">
-          <Card>
-            <CardHeader title="Progresso até a emissão" subtitle={`${i.dest.city} · ${fmtInt(goal.targetMiles)} milhas ${targetName}`} action={<DataTag quality="ESTIMADA" />} />
-            <div className="space-y-3 px-5 py-4">
-              <div className="num flex items-end justify-between">
-                <span className="text-2xl font-semibold">{Math.round(i.goalGap.coveragePct)}%</span>
-                <span className="text-xs text-muted">
-                  {fmtInt(i.milesWithBonus)} / {fmtInt(goal.targetMiles)}
-                </span>
-              </div>
-              <Progress value={i.goalGap.coveragePct} tone={i.goalGap.reachable ? 'pos' : 'info'} />
-              <p className="num text-xs text-muted">
-                {i.goalGap.reachable ? `Meta coberta, sobram ${fmtInt(i.goalGap.surplus)} milhas.` : `Déficit de ${fmtInt(i.goalGap.deficit)} milhas.`} Sem bônus: {fmtInt(i.milesNoBonus)} milhas.
-              </p>
-              <div className="space-y-1.5 border-t border-line pt-3 text-xs">
-                {i.plan.map((l) => (
-                  <div key={l.from} className="num flex items-center justify-between gap-2">
-                    <span className="text-muted">{l.fromName}</span>
-                    {l.eligible ? <span className="font-medium">{fmtInt(l.totalMiles)} milhas</span> : <Badge tone="warn">{l.reason}</Badge>}
-                  </div>
-                ))}
-              </div>
-            </div>
-          </Card>
-
-          <Card>
-            <CardHeader title="Saúde da carteira" subtitle="Distribuição, concentração e validade" />
-            <div className="space-y-3 px-5 py-4">
-              {i.distribution.map((d, idx) => (
-                <div key={d.id}>
-                  <div className="num mb-1 flex justify-between text-xs">
-                    <span className="flex items-center gap-1.5 font-medium">
-                      <span className="h-2 w-2 rounded-full" style={{ background: SERIES[idx % SERIES.length] }} />
-                      {d.name}
-                    </span>
-                    <span className="text-muted">
-                      {fmtInt(d.balance)} · {fmtPct(d.pct, 1)} · {fmtBRL0(d.value)}
-                    </span>
-                  </div>
-                  <div className="h-1.5 rounded-full bg-slate-100">
-                    <div className="h-full rounded-full" style={{ width: `${d.pct}%`, background: SERIES[idx % SERIES.length] }} />
-                  </div>
-                </div>
-              ))}
-              {i.distribution.length === 0 && <p className="text-xs text-muted">Nenhum saldo cadastrado.</p>}
-              {i.concentration > 70 && (
-                <p className="flex gap-1.5 rounded-lg bg-amber-50 p-2 text-xs text-amber-800">
-                  <AlertTriangle size={14} className="mt-px shrink-0" />
-                  {fmtPct(i.concentration, 1)} do saldo está em um único programa. Isso é normal para pontos bancários, mas aumenta a exposição a mudanças de regra.
-                </p>
-              )}
-              {i.missingExpiry.length > 0 && (
-                <p className="flex gap-1.5 rounded-lg bg-slate-50 p-2 text-xs text-muted">
-                  <AlertTriangle size={14} className="mt-px shrink-0" />
-                  Validade não informada: {i.missingExpiry.join(', ')}.{' '}
-                  <Link to="/carteira" className="text-info underline">
-                    Informar
-                  </Link>
-                </p>
-              )}
-              {i.expiring.slice(0, 3).map((e) => (
-                <p key={e.id} className="num text-xs">
-                  <Badge tone={e.days <= 90 ? 'neg' : 'neutral'}>{e.days} dias</Badge> {e.name}: {fmtInt(e.amount)} pts
-                </p>
-              ))}
-            </div>
-          </Card>
-        </div>
-      </div>
-
-      <div className="mt-6 grid gap-6 xl:grid-cols-3">
-        <Card className="xl:col-span-2">
-          <CardHeader title="Projeção de pontos transferíveis" subtitle="Saldo transferível + acúmulo orgânico do cartão + clubes ativos" action={<DataTag quality={sim ? 'SIMULADA' : 'PROJETADA'} />} />
-          <div className="h-64 px-2 py-4">
-            <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 600, height: 240 }}>
-              <BarChart data={projData} margin={{ left: 8, right: 16 }}>
-                <CartesianGrid vertical={false} stroke={GRID} />
-                <XAxis dataKey="m" tick={AXIS} tickLine={false} axisLine={false} />
-                <YAxis tick={AXIS} tickLine={false} axisLine={false} tickFormatter={(v) => `${Math.round(v / 1000)}k`} width={40} />
-                <Tooltip cursor={{ fill: '#F1F5F9' }} content={(p) => <ChartTooltip {...p} format={(v) => `${fmtInt(v)} pts`} />} />
-                <Bar dataKey="pontos" name="Pontos projetados" fill={SERIES[0]} radius={[4, 4, 0, 0]} maxBarSize={36} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </Card>
-        <Card>
-          <CardHeader title="Oportunidades disponíveis" subtitle="Somente o que é calculável com dados identificados" />
           <div className="divide-y divide-line">
-            {i.opportunities.slice(0, 7).map((o) => (
-              <div key={o.id} className="flex items-start justify-between gap-3 px-5 py-3">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <Badge>{o.kind}</Badge>
-                    <DataTag quality={o.quality} />
-                  </div>
-                  <p className="mt-1 text-sm font-medium">{o.title}</p>
-                  <p className="num text-xs text-muted">{o.detail}</p>
-                </div>
-                {o.valueBRL !== 0 && <span className={`num shrink-0 text-sm font-semibold ${o.valueBRL > 0 ? 'text-pos' : 'text-neg'}`}>{fmtBRL0(o.valueBRL)}</span>}
-              </div>
+            {i.recommendations.slice(0, 3).map((r, idx) => (
+              <ActionCard key={r.id} r={r} rank={idx + 1} detailed={detailed} />
             ))}
           </div>
         </Card>
+
+        {/* PRÓXIMOS PASSOS */}
+        <Card className="xl:col-span-2">
+          <CardHeader
+            icon={<CalendarCheck size={16} />}
+            title="Próximos passos"
+            subtitle="Marque conforme for fazendo"
+            action={
+              <Link to="/plano" className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline">
+                Plano completo <ArrowRight size={13} />
+              </Link>
+            }
+          />
+          <ul className="divide-y divide-line">
+            {nextSteps.map((s) => (
+              <li key={s.id} className="flex gap-3 px-5 py-3.5">
+                <button
+                  type="button"
+                  onClick={() => toggleStep(s.id)}
+                  className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 border-slate-300 hover:border-brand"
+                  aria-label={`Marcar "${s.title}" como feito`}
+                >
+                  {done[s.id] && <Check size={13} />}
+                </button>
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-ink">{s.title}</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-muted">{s.detail}</p>
+                  <p className="mt-1 text-[11px] font-medium text-info">{monthLabel(s.month)}</p>
+                </div>
+              </li>
+            ))}
+            {nextSteps.length === 0 && <li className="px-5 py-8 text-center text-sm text-muted">Tudo em dia por aqui!</li>}
+          </ul>
+        </Card>
       </div>
-    </>
+
+      {/* CAMINHO ATÉ A META */}
+      <Card>
+        <CardHeader
+          icon={<Plane size={16} />}
+          title="Caminho até a meta"
+          subtitle={`Quantas milhas ${targetName} você conseguiria em cada mês, juntando o que já tem com o que o cartão vai gerar`}
+          action={
+            <Link to="/analises" className="hidden items-center gap-1 text-xs font-semibold text-brand hover:underline sm:inline-flex">
+              Mais análises <ArrowRight size={13} />
+            </Link>
+          }
+        />
+        <div className="px-2 pt-4 pb-2 sm:px-4">
+          <GoalChart timeline={g.timeline} compare={g.bonusGain > 0 ? g.noBonus : undefined} target={goal.targetMiles} simulated={i.isSimulated} />
+        </div>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-line px-5 py-3 text-xs text-muted">
+          <span className="inline-flex items-center gap-1.5">
+            <PiggyBank size={14} /> Previsão para {monthName(goal.targetMonth)}/{goal.targetYear}: <strong className="num text-ink">{fmtInt(g.final.miles)} milhas</strong>
+          </span>
+          {g.bonusGain > 0 && <span className="num">O bônus simulado soma {fmtInt(g.bonusGain)} milhas</span>}
+          <span>
+            Projeção <Term k="estimada">estimada</Term>, não é garantia.
+          </span>
+        </div>
+      </Card>
+
+      {detailed && <DetailedOverview />}
+    </div>
+  )
+}
+
+function StatCard({ icon, title, value, sub, simulated }: { icon: React.ReactNode; title: React.ReactNode; value: string; sub: React.ReactNode; simulated?: boolean }) {
+  return (
+    <Card className={cn('p-5', simulated && 'sim-stripe')}>
+      <div className="flex items-center gap-2.5 text-sm font-medium text-muted">
+        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-soft text-brand">{icon}</span>
+        {title}
+      </div>
+      <p className="num mt-3 text-3xl font-semibold tracking-tight text-ink">{value}</p>
+      <p className="mt-1 text-xs leading-relaxed text-muted">{sub}</p>
+    </Card>
   )
 }

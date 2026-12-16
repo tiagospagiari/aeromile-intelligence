@@ -30,7 +30,7 @@ export function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Configurações" description="Premissas, pesos, dados e transparência. Tudo fica salvo neste navegador." />
+      <PageHeader eyebrow="Outros" title="Configurações" description="Premissas, pesos, dados e transparência. Tudo fica salvo neste navegador." />
       <div className="grid gap-6 xl:grid-cols-2">
         <Card>
           <CardHeader title="Perfil" />

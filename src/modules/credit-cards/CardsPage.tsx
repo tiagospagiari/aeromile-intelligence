@@ -16,7 +16,7 @@ export function CardsPage() {
   const [tab, setTab] = useState<Tab>('comparador')
   return (
     <>
-      <PageHeader title="Cartões e Acúmulo" description="Compare cartões pela pontuação efetiva no seu gasto e só pague anuidade quando o ponto de equilíbrio for atingido." />
+      <PageHeader eyebrow="Ganhar mais pontos" title="Cartões" description="Compare quantos pontos cada cartão te daria com o seu gasto. Só vale pagar anuidade se os pontos extras cobrirem o custo." />
       <div className="mb-5">
         <Tabs
           value={tab}

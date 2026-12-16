@@ -55,7 +55,7 @@ export function TransfersPage() {
 
   return (
     <>
-      <PageHeader title="Transferências" description="Fluxo de pontos dos bancos às companhias aéreas, calculadora bonificada e campanhas. Rotas não confirmadas ficam fora dos cálculos automáticos." actions={<Button variant="primary" onClick={() => setCampOpen(true)}><Plus size={14} /> Cadastrar campanha ativa</Button>} />
+      <PageHeader eyebrow="Meus pontos" title="Transferências" description="Veja para quais companhias aéreas cada banco transfere, quantas milhas você recebe e calcule o efeito de um bônus. Rotas não confirmadas ficam fora das contas." actions={<Button variant="primary" onClick={() => setCampOpen(true)}><Plus size={14} /> Cadastrar campanha ativa</Button>} />
 
       <Card>
         <CardHeader title="Grafo de transferência" subtitle="Clique em uma conexão para ver regras e simular" action={<GraphLegend />} />

@@ -1,27 +1,26 @@
-import { Bell, DollarSign, FlaskConical, Menu, ShieldCheck } from 'lucide-react'
+import { Bell, DollarSign, Menu, ShieldCheck, SlidersHorizontal } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 import { useAppStore } from '@/store/useAppStore'
-import { Badge, Button, Dialog } from '@/components/ui'
+import { Button, Dialog } from '@/components/ui'
 import { fmtDateTime } from '@/utils/dates'
 import { fmtDec } from '@/utils/currency'
 import { dataSources, overallQuality } from '@/services/dataQualityService'
 import { DataQualityPanel } from '@/modules/settings/DataQualityPanel'
 import { cn } from '@/utils/cn'
-import { useInsights } from '@/hooks/useInsights'
 import { AccountMenu } from './AccountMenu'
+import { Logo } from './Sidebar'
 
 export function Topbar({ onMenu }: { onMenu: () => void }) {
   const profile = useAppStore((s) => s.profile)
   const sim = useAppStore((s) => s.simulation)
-  const simulatorOpen = useAppStore((s) => s.simulatorOpen)
-  const toggleSimulator = useAppStore((s) => s.toggleSimulator)
+  const uiMode = useAppStore((s) => s.uiMode)
+  const setUiMode = useAppStore((s) => s.setUiMode)
   const lastDataUpdate = useAppStore((s) => s.lastDataUpdate)
   const notifications = useAppStore((s) => s.notifications)
   const markAllRead = useAppStore((s) => s.markAllRead)
   const programs = useAppStore((s) => s.programs)
   const activeCampaigns = useAppStore((s) => s.activeCampaigns)
-  const { isSimulated } = useInsights()
   const [notifOpen, setNotifOpen] = useState(false)
   const [dqOpen, setDqOpen] = useState(false)
 
@@ -30,11 +29,29 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
   const usdSimulated = sim.usdRate !== profile.usdRate
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-white/90 px-4 backdrop-blur lg:px-8">
+    <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-line bg-white/90 px-4 backdrop-blur lg:px-8">
       <Button variant="ghost" size="icon" className="lg:hidden" onClick={onMenu} aria-label="Abrir menu">
-        <Menu size={18} />
+        <Menu size={20} />
       </Button>
-      <div className="hidden min-w-0 items-center gap-4 text-xs text-muted md:flex">
+      <div className="lg:hidden">
+        <Logo />
+      </div>
+      <div className="hidden items-center rounded-xl border border-line bg-slate-50 p-1 text-xs font-medium lg:flex" role="radiogroup" aria-label="Nível de detalhe">
+        {(['simples', 'detalhado'] as const).map((m) => (
+          <button
+            key={m}
+            type="button"
+            role="radio"
+            aria-checked={uiMode === m}
+            onClick={() => setUiMode(m)}
+            className={cn('rounded-lg px-3 py-1.5 transition-colors', uiMode === m ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink')}
+            title={m === 'simples' ? 'Mostra só o essencial' : 'Mostra todos os números, fontes e premissas'}
+          >
+            {m === 'simples' ? 'Visão simples' : 'Visão detalhada'}
+          </button>
+        ))}
+      </div>
+      <div className={cn('ml-3 hidden min-w-0 items-center gap-4 text-xs text-muted', uiMode === 'detalhado' && 'xl:flex')}>
         <span className="num truncate">Dados atualizados {fmtDateTime(lastDataUpdate)}</span>
         <span className={cn('num flex items-center gap-1 rounded-md px-1.5 py-0.5', usdSimulated ? 'sim-stripe font-semibold text-amber' : '')} title={usdSimulated ? 'Cotação simulada' : `Cotação informada em ${profile.usdRateDate}`}>
           <DollarSign size={12} />
@@ -43,15 +60,18 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
         </span>
       </div>
       <div className="ml-auto flex items-center gap-1.5">
-        <Button size="sm" variant="ghost" onClick={() => setDqOpen(true)} title="Qualidade dos dados">
-          <ShieldCheck size={15} className={quality.score >= 75 ? 'text-pos' : quality.score >= 50 ? 'text-amber' : 'text-neg'} />
-          <span className="hidden sm:inline">Dados: {quality.label}</span>
-        </Button>
-        <Button size="sm" variant={simulatorOpen || isSimulated ? 'primary' : 'secondary'} onClick={toggleSimulator} aria-expanded={simulatorOpen}>
-          <FlaskConical size={14} />
-          <span className="hidden sm:inline">Simulador</span>
-          {isSimulated && <Badge tone="warn" className="ml-0.5">ativo</Badge>}
-        </Button>
+        {uiMode === 'detalhado' && (
+          <Button size="sm" variant="ghost" onClick={() => setDqOpen(true)} title="Qualidade dos dados" className="hidden md:inline-flex">
+            <ShieldCheck size={15} className={quality.score >= 75 ? 'text-pos' : quality.score >= 50 ? 'text-amber' : 'text-neg'} />
+            Dados: {quality.label}
+          </Button>
+        )}
+        <NavLink
+          to="/simulador"
+          className={({ isActive }) => cn('hidden h-9 items-center gap-1.5 rounded-xl px-3 text-sm font-medium transition-colors sm:inline-flex', isActive ? 'bg-brand text-white' : 'border border-line bg-white text-ink hover:bg-slate-50')}
+        >
+          <SlidersHorizontal size={15} /> Simular
+        </NavLink>
         <div className="relative">
           <Button size="icon" variant="ghost" onClick={() => setNotifOpen((o) => !o)} aria-label="Notificações">
             <Bell size={17} />

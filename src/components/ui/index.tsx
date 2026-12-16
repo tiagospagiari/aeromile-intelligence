@@ -7,7 +7,7 @@ import { cn } from '@/utils/cn'
 
 export function Card({ className, children, ...p }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn('rounded-xl border border-line bg-card', className)} {...p}>
+    <div className={cn('rounded-2xl border border-line bg-card shadow-[var(--shadow-card)]', className)} {...p}>
       {children}
     </div>
   )
@@ -15,12 +15,12 @@ export function Card({ className, children, ...p }: React.HTMLAttributes<HTMLDiv
 
 export function CardHeader({ title, subtitle, action, icon }: { title: ReactNode; subtitle?: ReactNode; action?: ReactNode; icon?: ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-3.5">
+    <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
       <div className="flex min-w-0 items-start gap-2.5">
-        {icon && <span className="mt-0.5 text-muted">{icon}</span>}
+        {icon && <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">{icon}</span>}
         <div className="min-w-0">
-          <h3 className="text-sm font-semibold text-ink">{title}</h3>
-          {subtitle && <p className="mt-0.5 text-xs text-muted">{subtitle}</p>}
+          <h3 className="text-[15px] font-semibold text-ink">{title}</h3>
+          {subtitle && <p className="mt-0.5 text-[13px] text-muted">{subtitle}</p>}
         </div>
       </div>
       {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
@@ -29,16 +29,16 @@ export function CardHeader({ title, subtitle, action, icon }: { title: ReactNode
 }
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-info',
+  'inline-flex items-center justify-center gap-1.5 rounded-xl text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-info',
   {
     variants: {
       variant: {
-        primary: 'bg-navy text-white hover:bg-navy2',
+        primary: 'bg-brand text-white shadow-sm hover:bg-navy',
         secondary: 'border border-line bg-white text-ink hover:bg-slate-50',
         ghost: 'text-muted hover:bg-slate-100 hover:text-ink',
         danger: 'border border-red-200 bg-white text-neg hover:bg-red-50',
       },
-      size: { sm: 'h-8 px-2.5 text-xs', md: 'h-9 px-3.5', icon: 'h-8 w-8' },
+      size: { sm: 'h-8 px-2.5 text-xs', md: 'h-10 px-4', lg: 'h-11 px-5 text-[15px]', icon: 'h-9 w-9' },
     },
     defaultVariants: { variant: 'secondary', size: 'md' },
   },
@@ -61,7 +61,7 @@ export function Input({ className, ...p }: InputHTMLAttributes<HTMLInputElement>
   return (
     <input
       className={cn(
-        'num h-9 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink outline-none placeholder:text-slate-400 focus:border-info focus:ring-2 focus:ring-info/15 disabled:bg-slate-50',
+        'num h-10 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink outline-none placeholder:text-slate-400 focus:border-info focus:ring-2 focus:ring-info/15 disabled:bg-slate-50',
         className,
       )}
       {...p}
@@ -123,7 +123,7 @@ export function NumberField({
 export function Select({ className, children, ...p }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
     <select
-      className={cn('h-9 w-full rounded-lg border border-line bg-white px-2.5 text-sm text-ink outline-none focus:border-info focus:ring-2 focus:ring-info/15', className)}
+      className={cn('h-10 w-full rounded-xl border border-line bg-white px-3 text-sm text-ink outline-none focus:border-info focus:ring-2 focus:ring-info/15', className)}
       {...p}
     >
       {children}
@@ -187,7 +187,7 @@ export function Tabs<T extends string>({ value, onChange, items }: { value: T; o
           type="button"
           aria-selected={value === i.value}
           onClick={() => onChange(i.value)}
-          className={cn('rounded-md px-3 py-1 text-xs font-medium transition-colors', value === i.value ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink')}
+          className={cn('rounded-lg px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors', value === i.value ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink')}
         >
           {i.label}
         </button>
@@ -236,12 +236,13 @@ export function EmptyState({ icon, title, body, action }: { icon: ReactNode; tit
   )
 }
 
-export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
+export function PageHeader({ title, description, actions, eyebrow }: { title: string; description?: string; actions?: ReactNode; eyebrow?: string }) {
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight text-ink">{title}</h1>
-        {description && <p className="mt-1 max-w-2xl text-sm text-muted">{description}</p>}
+        {eyebrow && <p className="mb-1 text-xs font-semibold tracking-wide text-info uppercase">{eyebrow}</p>}
+        <h1 className="text-2xl font-semibold tracking-tight text-ink">{title}</h1>
+        {description && <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-muted">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
