@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 /** Primitivas de UI no padrão shadcn/ui (cva + tailwind-merge), adaptadas à paleta AeroMile. */
 import { cva, type VariantProps } from 'class-variance-authority'
 import { X } from 'lucide-react'
@@ -203,7 +204,7 @@ export function Dialog({ open, onClose, title, children, wide }: { open: boolean
     return () => window.removeEventListener('keydown', h)
   }, [open, onClose])
   if (!open) return null
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-0 sm:items-center sm:p-4" onClick={onClose}>
       <div
         role="dialog"
@@ -219,7 +220,8 @@ export function Dialog({ open, onClose, title, children, wide }: { open: boolean
         </div>
         <div className="p-5">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

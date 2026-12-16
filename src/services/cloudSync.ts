@@ -74,7 +74,10 @@ export function initCloud() {
 export async function sendMagicLink(email: string) {
   if (!supabase) return { error: 'Sincronização indisponível neste ambiente.' }
   const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.origin + window.location.pathname } })
-  return { error: error?.message }
+  if (!error) return { error: undefined }
+  if (/saving new user|not allowed|signups/i.test(error.message)) return { error: 'Este e-mail não tem acesso ao AeroMile. Peça para liberarem o seu e-mail.' }
+  if (/rate limit|security purposes/i.test(error.message)) return { error: 'Muitos pedidos seguidos. Aguarde um minuto e tente de novo.' }
+  return { error: 'Não foi possível enviar o link agora. Tente novamente.' }
 }
 
 export async function signOut() {
